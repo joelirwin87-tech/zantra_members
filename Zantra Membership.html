@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zantra Dues Manager</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #1d4ed8;
+      --accent-color: #f97316;
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    }
+    .brand-border {
+      border-color: var(--primary-color);
+    }
+    .brand-text {
+      color: var(--primary-color);
+    }
+    .brand-accent-text {
+      color: var(--accent-color);
+    }
+    .tab-active {
+      color: white !important;
+      background-color: var(--primary-color) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <div class="brand-gradient text-white shadow-lg">
+    <div class="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 id="clubNameDisplay" class="text-3xl font-bold tracking-tight">Zantra Rowing Club</h1>
+        <p id="clubSubtitleDisplay" class="mt-2 text-slate-100">Dues &amp; Membership Control Center</p>
+      </div>
+      <div class="text-sm">
+        <p id="clubContactDisplay" class="text-slate-100"></p>
+      </div>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-6xl px-6 py-8">
+    <nav class="mb-8 flex flex-wrap gap-2" aria-label="Primary">
+      <button data-tab="members" class="tab-button rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white">Members</button>
+      <button data-tab="dues" class="tab-button rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white">Dues &amp; Payments</button>
+      <button data-tab="reports" class="tab-button rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white">Reports &amp; Exports</button>
+      <button data-tab="settings" class="tab-button rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white">Settings &amp; Branding</button>
+    </nav>
+
+    <section id="members" class="tab-section hidden" aria-labelledby="Members">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-xl bg-white p-6 shadow">
+          <h2 class="text-xl font-semibold text-slate-900">Add or Update Member</h2>
+          <form id="memberForm" class="mt-4 space-y-4" novalidate>
+            <input type="hidden" id="memberId" />
+            <div>
+              <label for="memberName" class="block text-sm font-medium text-slate-700">Full Name</label>
+              <input id="memberName" name="memberName" type="text" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Jordan Michaels" />
+            </div>
+            <div>
+              <label for="memberEmail" class="block text-sm font-medium text-slate-700">Email</label>
+              <input id="memberEmail" name="memberEmail" type="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="member@example.com" />
+            </div>
+            <div>
+              <label for="memberPhone" class="block text-sm font-medium text-slate-700">Phone</label>
+              <input id="memberPhone" name="memberPhone" type="tel" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="(555) 123-4567" />
+            </div>
+            <div>
+              <label for="memberStatus" class="block text-sm font-medium text-slate-700">Status</label>
+              <select id="memberStatus" name="memberStatus" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="active">Active</option>
+                <option value="prospective">Prospective</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Save Member</button>
+              <button type="button" id="memberFormReset" class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Clear</button>
+            </div>
+          </form>
+          <div class="mt-8 border-t border-slate-200 pt-6">
+            <h3 class="text-lg font-semibold text-slate-900">Import Members CSV</h3>
+            <p class="mt-1 text-sm text-slate-600">Headers: <code>name,email,phone,status</code></p>
+            <div class="mt-3 flex flex-col gap-3 sm:flex-row">
+              <input type="file" id="memberImportInput" accept=".csv" class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+              <button id="memberImportButton" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Import CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-xl bg-white p-6 shadow">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-slate-900">Member Directory</h2>
+            <button id="exportMembersCsv" class="rounded-md border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-100">Export CSV</button>
+          </div>
+          <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-3">Name</th>
+                  <th scope="col" class="px-4 py-3">Email</th>
+                  <th scope="col" class="px-4 py-3">Phone</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="memberTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dues" class="tab-section hidden" aria-labelledby="Dues &amp; Payments">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="space-y-6">
+          <div class="rounded-xl bg-white p-6 shadow">
+            <h2 class="text-xl font-semibold text-slate-900">Create Dues</h2>
+            <form id="dueForm" class="mt-4 space-y-4" novalidate>
+              <div>
+                <label for="dueMember" class="block text-sm font-medium text-slate-700">Member</label>
+                <select id="dueMember" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+              </div>
+              <div>
+                <label for="dueAmount" class="block text-sm font-medium text-slate-700">Amount</label>
+                <input id="dueAmount" type="number" min="0" step="0.01" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="100.00" />
+              </div>
+              <div>
+                <label for="dueDate" class="block text-sm font-medium text-slate-700">Due Date</label>
+                <input id="dueDate" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="dueDescription" class="block text-sm font-medium text-slate-700">Description</label>
+                <input id="dueDescription" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Annual membership dues" />
+              </div>
+              <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Create Due</button>
+            </form>
+          </div>
+          <div class="rounded-xl bg-white p-6 shadow">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-semibold text-slate-900">Record Payment</h2>
+              <button id="exportPaymentsCsv" class="rounded-md border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-100">Export Payments CSV</button>
+            </div>
+            <form id="paymentForm" class="mt-4 space-y-4" novalidate>
+              <div>
+                <label for="paymentDue" class="block text-sm font-medium text-slate-700">Due</label>
+                <select id="paymentDue" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+              </div>
+              <div>
+                <label for="paymentAmount" class="block text-sm font-medium text-slate-700">Amount</label>
+                <input id="paymentAmount" type="number" min="0" step="0.01" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="100.00" />
+              </div>
+              <div>
+                <label for="paymentDate" class="block text-sm font-medium text-slate-700">Payment Date</label>
+                <input id="paymentDate" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="paymentMethod" class="block text-sm font-medium text-slate-700">Method</label>
+                <input id="paymentMethod" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Cash, Card, Transfer" />
+              </div>
+              <div>
+                <label for="paymentReference" class="block text-sm font-medium text-slate-700">Reference</label>
+                <input id="paymentReference" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Receipt #, Transaction ID" />
+              </div>
+              <div>
+                <label for="paymentNotes" class="block text-sm font-medium text-slate-700">Notes</label>
+                <textarea id="paymentNotes" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2" placeholder="Optional notes"></textarea>
+              </div>
+              <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Record Payment</button>
+            </form>
+          </div>
+        </div>
+        <div class="space-y-6">
+          <div class="rounded-xl bg-white p-6 shadow">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-semibold text-slate-900">Outstanding Dues</h2>
+              <button id="exportDuesCsv" class="rounded-md border border-slate-300 px-3 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-100">Export Dues CSV</button>
+            </div>
+            <div class="mt-4 overflow-x-auto">
+              <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-3 py-3 text-left">Member</th>
+                    <th class="px-3 py-3 text-left">Description</th>
+                    <th class="px-3 py-3 text-left">Due Date</th>
+                    <th class="px-3 py-3 text-right">Amount</th>
+                    <th class="px-3 py-3 text-right">Balance</th>
+                    <th class="px-3 py-3 text-right">Status</th>
+                    <th class="px-3 py-3 text-right">Invoice</th>
+                  </tr>
+                </thead>
+                <tbody id="dueTableBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="rounded-xl bg-white p-6 shadow">
+            <h2 class="text-xl font-semibold text-slate-900">Payment History</h2>
+            <div class="mt-4 max-h-72 space-y-3 overflow-y-auto" id="paymentHistory"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports" class="tab-section hidden" aria-labelledby="Reports &amp; Exports">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-xl bg-white p-6 shadow">
+          <h2 class="text-xl font-semibold text-slate-900">Financial Overview</h2>
+          <div class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div class="rounded-lg bg-slate-50 p-4 text-sm">
+              <p class="text-slate-500">Total Dues</p>
+              <p id="reportTotalDues" class="mt-1 text-xl font-semibold text-slate-900">$0.00</p>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-4 text-sm">
+              <p class="text-slate-500">Payments Collected</p>
+              <p id="reportTotalPayments" class="mt-1 text-xl font-semibold text-slate-900">$0.00</p>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-4 text-sm">
+              <p class="text-slate-500">Outstanding Balance</p>
+              <p id="reportOutstanding" class="mt-1 text-xl font-semibold text-slate-900">$0.00</p>
+            </div>
+          </div>
+          <canvas id="duesStatusChart" class="mt-6" height="180"></canvas>
+        </div>
+        <div class="rounded-xl bg-white p-6 shadow">
+          <h2 class="text-xl font-semibold text-slate-900">Data Backup &amp; Export</h2>
+          <div class="mt-4 space-y-4 text-sm">
+            <div>
+              <h3 class="font-semibold text-slate-800">CSV Export</h3>
+              <div class="mt-3 flex flex-wrap gap-3">
+                <button data-export="members" class="exportCsv rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700">Members</button>
+                <button data-export="dues" class="exportCsv rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700">Dues</button>
+                <button data-export="payments" class="exportCsv rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700">Payments</button>
+              </div>
+            </div>
+            <div class="pt-4">
+              <h3 class="font-semibold text-slate-800">CSV Import</h3>
+              <p class="mt-1 text-xs text-slate-500">Members headers: <code>name,email,phone,status</code>. Dues headers: <code>memberEmail,amount,dueDate,description</code>.</p>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1 block text-slate-600">Members CSV</label>
+                  <input type="file" id="reportMemberImport" accept=".csv" class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+                  <button id="reportMemberImportBtn" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Import Members</button>
+                </div>
+                <div>
+                  <label class="mb-1 block text-slate-600">Dues CSV</label>
+                  <input type="file" id="reportDueImport" accept=".csv" class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+                  <button id="reportDueImportBtn" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Import Dues</button>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-slate-200 pt-4">
+              <h3 class="font-semibold text-slate-800">JSON Backup</h3>
+              <div class="mt-3 flex flex-wrap gap-3">
+                <button id="backupDownload" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700">Download Backup</button>
+                <label class="inline-flex cursor-pointer flex-col text-sm text-slate-600">
+                  <span class="mb-1 font-semibold text-slate-800">Restore Backup</span>
+                  <input type="file" id="backupUpload" accept="application/json" class="block text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="tab-section hidden" aria-labelledby="Settings &amp; Branding">
+      <div class="rounded-xl bg-white p-6 shadow">
+        <h2 class="text-xl font-semibold text-slate-900">Club Settings &amp; Branding</h2>
+        <form id="settingsForm" class="mt-4 grid gap-6 md:grid-cols-2" novalidate>
+          <div class="space-y-4">
+            <div>
+              <label for="clubName" class="block text-sm font-medium text-slate-700">Club Name</label>
+              <input id="clubName" type="text" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="clubAddress" class="block text-sm font-medium text-slate-700">Address</label>
+              <textarea id="clubAddress" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div>
+              <label for="clubEmail" class="block text-sm font-medium text-slate-700">Contact Email</label>
+              <input id="clubEmail" type="email" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="clubPhone" class="block text-sm font-medium text-slate-700">Contact Phone</label>
+              <input id="clubPhone" type="tel" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="primaryColor" class="block text-sm font-medium text-slate-700">Primary Color</label>
+                <input id="primaryColor" type="color" class="mt-1 h-12 w-full rounded-lg border border-slate-300" />
+              </div>
+              <div>
+                <label for="accentColor" class="block text-sm font-medium text-slate-700">Accent Color</label>
+                <input id="accentColor" type="color" class="mt-1 h-12 w-full rounded-lg border border-slate-300" />
+              </div>
+            </div>
+            <div>
+              <label for="invoiceMessage" class="block text-sm font-medium text-slate-700">Invoice Message</label>
+              <textarea id="invoiceMessage" rows="4" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Thank you for supporting Zantra Rowing Club!"></textarea>
+            </div>
+            <div>
+              <label for="logoUpload" class="block text-sm font-medium text-slate-700">Logo (PNG/JPEG)</label>
+              <input type="file" id="logoUpload" accept="image/png,image/jpeg" class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+              <p class="mt-2 text-xs text-slate-500">Uploaded logo is stored as base64 for offline invoices.</p>
+              <div class="mt-3 flex items-center gap-3">
+                <img id="logoPreview" src="" alt="Club logo preview" class="hidden h-16 w-16 rounded-lg border border-slate-200 object-contain bg-white p-2" />
+                <button type="button" id="logoRemove" class="hidden rounded-lg border border-red-300 px-3 py-1 text-sm font-semibold text-red-600 hover:bg-red-50">Remove Logo</button>
+              </div>
+            </div>
+            <div class="pt-2">
+              <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white shadow hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">Save Settings</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4 opacity-0 transition" role="status" aria-live="polite"></div>
+
+  <script>
+    const ZantraCore = (() => {
+      const STORAGE_KEY = 'zantra_dues_state_v1';
+      const defaultState = {
+        members: [],
+        dues: [],
+        payments: [],
+        settings: {
+          clubName: 'Zantra Rowing Club',
+          clubAddress: '',
+          contactEmail: '',
+          contactPhone: '',
+          primaryColor: '#1d4ed8',
+          accentColor: '#f97316',
+          invoiceMessage: 'Thank you for supporting Zantra Rowing Club!',
+          logoBase64: ''
+        },
+        metadata: {
+          version: 1,
+          updatedAt: new Date().toISOString()
+        }
+      };
+
+      let state = structuredClone(defaultState);
+
+      const safeClone = (value) => JSON.parse(JSON.stringify(value));
+
+      const migrateState = (incoming) => {
+        const migrated = { ...defaultState, ...incoming };
+        migrated.members = Array.isArray(incoming.members) ? incoming.members.map((member) => ({
+          id: member.id || createId(),
+          name: member.name || member.fullName || 'Unnamed Member',
+          email: member.email || '',
+          phone: member.phone || '',
+          status: member.status || 'active',
+          createdAt: member.createdAt || new Date().toISOString()
+        })) : [];
+        migrated.dues = Array.isArray(incoming.dues) ? incoming.dues.map((due) => ({
+          id: due.id || createId(),
+          memberId: due.memberId || '',
+          amount: Number.isFinite(Number(due.amount)) ? Number(due.amount) : 0,
+          dueDate: due.dueDate || '',
+          description: due.description || '',
+          status: due.status || 'pending',
+          balance: Number.isFinite(Number(due.balance)) ? Number(due.balance) : Number(due.amount) || 0,
+          createdAt: due.createdAt || new Date().toISOString(),
+          updatedAt: due.updatedAt || new Date().toISOString()
+        })) : [];
+        migrated.payments = Array.isArray(incoming.payments) ? incoming.payments.map((payment) => ({
+          id: payment.id || createId(),
+          dueId: payment.dueId || '',
+          amount: Number.isFinite(Number(payment.amount)) ? Number(payment.amount) : 0,
+          paymentDate: payment.paymentDate || payment.date || new Date().toISOString().slice(0, 10),
+          method: payment.method || 'Unknown',
+          reference: payment.reference || payment.transactionId || '',
+          notes: payment.notes || '',
+          createdAt: payment.createdAt || new Date().toISOString()
+        })) : [];
+        migrated.settings = { ...defaultState.settings, ...incoming.settings };
+        migrated.metadata = {
+          version: defaultState.metadata.version,
+          updatedAt: new Date().toISOString()
+        };
+        return migrated;
+      };
+
+      const createId = () => {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          return crypto.randomUUID();
+        }
+        return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      };
+
+      const saveState = () => {
+        state.metadata.updatedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      };
+
+      const init = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = migrateState(parsed);
+          } else {
+            state = structuredClone(defaultState);
+            saveState();
+          }
+        } catch (error) {
+          console.error('Failed to load Zantra state:', error);
+          state = structuredClone(defaultState);
+          saveState();
+        }
+      };
+
+      const getMembers = () => safeClone(state.members).sort((a, b) => a.name.localeCompare(b.name));
+
+      const findMemberById = (id) => state.members.find((member) => member.id === id);
+
+      const addOrUpdateMember = ({ id, name, email, phone, status }) => {
+        const normalizedEmail = (email || '').trim().toLowerCase();
+        const normalizedName = name.trim();
+        if (!normalizedName) {
+          throw new Error('Member name is required.');
+        }
+        if (!normalizedEmail) {
+          throw new Error('Member email is required.');
+        }
+        if (id) {
+          const existing = state.members.find((member) => member.id === id);
+          if (!existing) {
+            throw new Error('Member not found.');
+          }
+          Object.assign(existing, {
+            name: normalizedName,
+            email: normalizedEmail,
+            phone: phone.trim(),
+            status,
+            updatedAt: new Date().toISOString()
+          });
+        } else {
+          if (state.members.some((member) => member.email === normalizedEmail)) {
+            throw new Error('A member with this email already exists.');
+          }
+          state.members.push({
+            id: createId(),
+            name: normalizedName,
+            email: normalizedEmail,
+            phone: phone.trim(),
+            status,
+            createdAt: new Date().toISOString()
+          });
+        }
+        saveState();
+        return getMembers();
+      };
+
+      const deleteMember = (id) => {
+        state.members = state.members.filter((member) => member.id !== id);
+        state.dues = state.dues.filter((due) => due.memberId !== id);
+        state.payments = state.payments.filter((payment) => {
+          const due = state.dues.find((d) => d.id === payment.dueId);
+          return Boolean(due);
+        });
+        saveState();
+      };
+
+      const getDues = () => safeClone(state.dues).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+      const createDue = ({ memberId, amount, dueDate, description }) => {
+        if (!findMemberById(memberId)) {
+          throw new Error('Member not found for due.');
+        }
+        const numericAmount = Number(amount);
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+          throw new Error('Amount must be greater than zero.');
+        }
+        if (!dueDate) {
+          throw new Error('Due date is required.');
+        }
+        const now = new Date().toISOString();
+        state.dues.push({
+          id: createId(),
+          memberId,
+          amount: numericAmount,
+          dueDate,
+          description: description.trim(),
+          status: 'pending',
+          balance: numericAmount,
+          createdAt: now,
+          updatedAt: now
+        });
+        saveState();
+        return getDues();
+      };
+
+      const updateDueBalance = (dueId) => {
+        const due = state.dues.find((entry) => entry.id === dueId);
+        if (!due) return;
+        const payments = state.payments.filter((payment) => payment.dueId === dueId);
+        const paidAmount = payments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
+        due.balance = Math.max(Number(due.amount) - paidAmount, 0);
+        due.status = due.balance <= 0.01 ? 'paid' : 'pending';
+        due.updatedAt = new Date().toISOString();
+      };
+
+      const recordPayment = ({ dueId, amount, paymentDate, method, reference, notes }) => {
+        const due = state.dues.find((entry) => entry.id === dueId);
+        if (!due) {
+          throw new Error('Due not found.');
+        }
+        const numericAmount = Number(amount);
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+          throw new Error('Payment amount must be greater than zero.');
+        }
+        if (!paymentDate) {
+          throw new Error('Payment date is required.');
+        }
+        state.payments.push({
+          id: createId(),
+          dueId,
+          amount: numericAmount,
+          paymentDate,
+          method: method.trim() || 'Unspecified',
+          reference: reference.trim(),
+          notes: notes.trim(),
+          createdAt: new Date().toISOString()
+        });
+        updateDueBalance(dueId);
+        saveState();
+        return {
+          dues: getDues(),
+          payments: getPayments()
+        };
+      };
+
+      const getPayments = () => safeClone(state.payments).sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
+
+      const getSettings = () => safeClone(state.settings);
+
+      const updateSettings = (partial) => {
+        state.settings = {
+          ...state.settings,
+          ...partial
+        };
+        saveState();
+        return getSettings();
+      };
+
+      const getSummary = () => {
+        const totalDues = state.dues.reduce((total, due) => total + Number(due.amount || 0), 0);
+        const totalPayments = state.payments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
+        const outstanding = state.dues.reduce((total, due) => total + Number(due.balance ?? due.amount ?? 0), 0);
+        const statusCounts = state.members.reduce((counts, member) => {
+          counts[member.status] = (counts[member.status] || 0) + 1;
+          return counts;
+        }, { active: 0, prospective: 0, inactive: 0 });
+        const dueStatusCounts = state.dues.reduce((counts, due) => {
+          counts[due.status] = (counts[due.status] || 0) + 1;
+          return counts;
+        }, { pending: 0, paid: 0 });
+        return {
+          totalDues,
+          totalPayments,
+          outstanding,
+          statusCounts,
+          dueStatusCounts
+        };
+      };
+
+      const buildCsvContent = (type) => {
+        const headersMap = {
+          members: ['id', 'name', 'email', 'phone', 'status', 'createdAt'],
+          dues: ['id', 'memberId', 'memberName', 'amount', 'dueDate', 'description', 'status', 'balance'],
+          payments: ['id', 'dueId', 'memberId', 'memberName', 'amount', 'paymentDate', 'method', 'reference', 'notes']
+        };
+        const headers = headersMap[type];
+        if (!headers) {
+          throw new Error('Unsupported export type.');
+        }
+        const rows = [];
+        if (type === 'members') {
+          rows.push(...state.members.map((member) => ({
+            id: member.id,
+            name: member.name,
+            email: member.email,
+            phone: member.phone,
+            status: member.status,
+            createdAt: member.createdAt
+          })));
+        } else if (type === 'dues') {
+          rows.push(...state.dues.map((due) => {
+            const member = findMemberById(due.memberId) || { name: 'Unknown Member' };
+            return {
+              id: due.id,
+              memberId: due.memberId,
+              memberName: member.name,
+              amount: due.amount,
+              dueDate: due.dueDate,
+              description: due.description,
+              status: due.status,
+              balance: due.balance
+            };
+          }));
+        } else if (type === 'payments') {
+          rows.push(...state.payments.map((payment) => {
+            const due = state.dues.find((entry) => entry.id === payment.dueId) || { memberId: '' };
+            const member = findMemberById(due.memberId) || { name: 'Unknown Member' };
+            return {
+              id: payment.id,
+              dueId: payment.dueId,
+              memberId: due.memberId || '',
+              memberName: member.name,
+              amount: payment.amount,
+              paymentDate: payment.paymentDate,
+              method: payment.method,
+              reference: payment.reference,
+              notes: payment.notes
+            };
+          }));
+        }
+        const escapeCell = (value) => {
+          if (value == null) return '';
+          const stringValue = String(value).replace(/"/g, '""');
+          if (/[,"\n]/.test(stringValue)) {
+            return `"${stringValue}"`;
+          }
+          return stringValue;
+        };
+        const csvRows = [headers.map(escapeCell).join(',')];
+        rows.forEach((row) => {
+          csvRows.push(headers.map((header) => escapeCell(row[header])).join(','));
+        });
+        return csvRows.join('\n');
+      };
+
+      const downloadCsv = (type) => {
+        const csv = buildCsvContent(type);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `zantra-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      const getBackup = () => safeClone(state);
+
+      const restoreBackup = (backup) => {
+        if (!backup || typeof backup !== 'object') {
+          throw new Error('Invalid backup file.');
+        }
+        state = migrateState(backup);
+        saveState();
+        return {
+          members: getMembers(),
+          dues: getDues(),
+          payments: getPayments(),
+          settings: getSettings()
+        };
+      };
+
+      const importMembers = (records) => {
+        let importedCount = 0;
+        records.forEach((record) => {
+          const name = (record.name || '').trim();
+          const email = (record.email || '').trim().toLowerCase();
+          if (!name || !email) {
+            return;
+          }
+          const phone = (record.phone || '').trim();
+          const status = ['active', 'inactive', 'prospective'].includes((record.status || '').toLowerCase()) ? record.status.toLowerCase() : 'active';
+          if (state.members.some((member) => member.email === email)) {
+            return;
+          }
+          state.members.push({
+            id: createId(),
+            name,
+            email,
+            phone,
+            status,
+            createdAt: new Date().toISOString()
+          });
+          importedCount += 1;
+        });
+        if (importedCount > 0) {
+          saveState();
+        }
+        return importedCount;
+      };
+
+      const importDues = (records) => {
+        let importedCount = 0;
+        records.forEach((record) => {
+          const email = (record.memberEmail || '').trim().toLowerCase();
+          const member = state.members.find((m) => m.email === email);
+          if (!member) {
+            return;
+          }
+          const amount = Number(record.amount);
+          if (!Number.isFinite(amount) || amount <= 0) {
+            return;
+          }
+          const dueDate = (record.dueDate || '').trim();
+          if (!dueDate) {
+            return;
+          }
+          state.dues.push({
+            id: createId(),
+            memberId: member.id,
+            amount,
+            dueDate,
+            description: (record.description || '').trim(),
+            status: 'pending',
+            balance: amount,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+          importedCount += 1;
+        });
+        if (importedCount > 0) {
+          saveState();
+        }
+        return importedCount;
+      };
+
+      const generateInvoiceData = (dueId) => {
+        const due = state.dues.find((entry) => entry.id === dueId);
+        if (!due) {
+          throw new Error('Invoice target not found.');
+        }
+        const member = findMemberById(due.memberId);
+        if (!member) {
+          throw new Error('Member not found for invoice.');
+        }
+        const payments = state.payments.filter((payment) => payment.dueId === dueId);
+        const paidAmount = payments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
+        return {
+          due,
+          member,
+          payments,
+          paidAmount,
+          settings: getSettings()
+        };
+      };
+
+      return {
+        init,
+        getMembers,
+        addOrUpdateMember,
+        deleteMember,
+        getDues,
+        createDue,
+        recordPayment,
+        getPayments,
+        getSettings,
+        updateSettings,
+        getSummary,
+        downloadCsv,
+        getBackup,
+        restoreBackup,
+        importMembers,
+        importDues,
+        generateInvoiceData
+      };
+    })();
+
+    const Toast = (() => {
+      let timeoutId = null;
+      const container = document.getElementById('toast');
+      const show = (message, type = 'success') => {
+        if (!container) return;
+        container.innerHTML = `
+          <div class="pointer-events-auto max-w-sm rounded-xl bg-white p-4 text-sm shadow-lg ring-1 ring-black/5">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 h-2.5 w-2.5 rounded-full ${type === 'error' ? 'bg-red-500' : 'bg-emerald-500'}"></div>
+              <p class="text-slate-700">${message}</p>
+            </div>
+          </div>`;
+        container.classList.remove('opacity-0');
+        container.classList.add('opacity-100');
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => hide(), 3200);
+      };
+      const hide = () => {
+        if (!container) return;
+        container.classList.add('opacity-0');
+        container.classList.remove('opacity-100');
+      };
+      return { show };
+    })();
+
+    const ZantraUI = (() => {
+      let duesChart = null;
+
+      const initTabs = () => {
+        const buttons = Array.from(document.querySelectorAll('.tab-button'));
+        const sections = Array.from(document.querySelectorAll('.tab-section'));
+        const activateTab = (tab) => {
+          sections.forEach((section) => {
+            section.classList.toggle('hidden', section.id !== tab);
+          });
+          buttons.forEach((button) => {
+            if (button.dataset.tab === tab) {
+              button.classList.add('tab-active');
+            } else {
+              button.classList.remove('tab-active');
+            }
+          });
+        };
+        buttons.forEach((button) => {
+          button.addEventListener('click', () => activateTab(button.dataset.tab));
+        });
+        activateTab('members');
+      };
+
+      const populateMemberOptions = () => {
+        const memberOptions = ZantraCore.getMembers();
+        const dueMemberSelect = document.getElementById('dueMember');
+        const paymentDueSelect = document.getElementById('paymentDue');
+        dueMemberSelect.innerHTML = '<option value="">Select a member</option>' + memberOptions.map((member) => `<option value="${member.id}">${member.name}</option>`).join('');
+        const dues = ZantraCore.getDues();
+        paymentDueSelect.innerHTML = '<option value="">Select a due</option>' + dues.map((due) => {
+          const member = memberOptions.find((m) => m.id === due.memberId) || { name: 'Unknown Member' };
+          const label = `${member.name} — ${due.description || 'Due'} (${due.dueDate ? new Date(due.dueDate).toLocaleDateString() : 'No date'})`;
+          return `<option value="${due.id}">${label}</option>`;
+        }).join('');
+      };
+      const renderMembers = () => {
+        const members = ZantraCore.getMembers();
+        const tbody = document.getElementById('memberTableBody');
+        tbody.innerHTML = members.length ? members.map((member) => `
+          <tr>
+            <td class="px-4 py-3 font-medium text-slate-900">${member.name}</td>
+            <td class="px-4 py-3 text-slate-600">${member.email}</td>
+            <td class="px-4 py-3 text-slate-600">${member.phone || '—'}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600">${member.status}</span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button data-action="edit" data-id="${member.id}" class="rounded-md border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit</button>
+              <button data-action="delete" data-id="${member.id}" class="ml-2 rounded-md border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+            </td>
+          </tr>`).join('') : `
+          <tr>
+            <td colspan="5" class="px-4 py-6 text-center text-sm text-slate-500">No members yet. Add your first member to begin tracking dues.</td>
+          </tr>`;
+        populateMemberOptions();
+      };
+
+      const renderDues = () => {
+        const dues = ZantraCore.getDues();
+        const members = ZantraCore.getMembers();
+        const tbody = document.getElementById('dueTableBody');
+        tbody.innerHTML = dues.length ? dues.map((due) => {
+          const member = members.find((m) => m.id === due.memberId) || { name: 'Unknown Member' };
+          const statusClass = due.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
+          return `
+            <tr>
+              <td class="px-3 py-3 font-medium text-slate-900">${member.name}</td>
+              <td class="px-3 py-3 text-slate-600">${due.description || '—'}</td>
+              <td class="px-3 py-3 text-slate-600">${due.dueDate ? new Date(due.dueDate).toLocaleDateString() : '—'}</td>
+              <td class="px-3 py-3 text-right text-slate-900">$${Number(due.amount).toFixed(2)}</td>
+              <td class="px-3 py-3 text-right text-slate-900">$${Number(due.balance ?? due.amount).toFixed(2)}</td>
+              <td class="px-3 py-3 text-right">
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${statusClass}">${due.status}</span>
+              </td>
+              <td class="px-3 py-3 text-right">
+                <button data-action="invoice" data-id="${due.id}" class="rounded-md bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-700">Invoice</button>
+              </td>
+            </tr>`;
+        }).join('') : `
+          <tr>
+            <td colspan="7" class="px-4 py-6 text-center text-sm text-slate-500">No dues recorded yet. Create dues to begin tracking payments.</td>
+          </tr>`;
+        populateMemberOptions();
+        renderPayments();
+      };
+
+      const renderPayments = () => {
+        const payments = ZantraCore.getPayments();
+        const dues = ZantraCore.getDues();
+        const members = ZantraCore.getMembers();
+        const container = document.getElementById('paymentHistory');
+        container.innerHTML = payments.length ? payments.map((payment) => {
+          const due = dues.find((entry) => entry.id === payment.dueId) || { description: 'Due', memberId: '' };
+          const member = members.find((m) => m.id === due.memberId) || { name: 'Unknown Member' };
+          return `
+            <article class="rounded-lg border border-slate-200 p-4">
+              <header class="flex items-center justify-between text-sm font-semibold text-slate-700">
+                <span>${member.name}</span>
+                <span>${payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString() : ''}</span>
+              </header>
+              <p class="mt-2 text-sm text-slate-600">${due.description || 'Membership Due'}</p>
+              <p class="mt-2 text-lg font-semibold text-slate-900">$${Number(payment.amount).toFixed(2)}</p>
+              <div class="mt-2 text-xs text-slate-500">${payment.method ? `Method: ${payment.method}` : ''}${payment.reference ? ` • Ref: ${payment.reference}` : ''}</div>
+              ${payment.notes ? `<p class="mt-2 text-xs text-slate-500">${payment.notes}</p>` : ''}
+            </article>`;
+        }).join('') : '<p class="text-sm text-slate-500">No payments recorded yet.</p>';
+        populateMemberOptions();
+      };
+
+      const renderReports = () => {
+        const summary = ZantraCore.getSummary();
+        document.getElementById('reportTotalDues').textContent = `$${summary.totalDues.toFixed(2)}`;
+        document.getElementById('reportTotalPayments').textContent = `$${summary.totalPayments.toFixed(2)}`;
+        document.getElementById('reportOutstanding').textContent = `$${summary.outstanding.toFixed(2)}`;
+        const ctx = document.getElementById('duesStatusChart');
+        const data = {
+          labels: ['Pending', 'Paid'],
+          datasets: [{
+            label: 'Dues Status',
+            data: [summary.dueStatusCounts.pending || 0, summary.dueStatusCounts.paid || 0],
+            backgroundColor: ['#facc15', '#22c55e'],
+            borderWidth: 0
+          }]
+        };
+        if (duesChart) {
+          duesChart.data = data;
+          duesChart.update();
+        } else if (ctx) {
+          duesChart = new Chart(ctx, {
+            type: 'doughnut',
+            data,
+            options: {
+              plugins: {
+                legend: {
+                  position: 'bottom'
+                }
+              }
+            }
+          });
+        }
+      };
+
+      const applyBranding = (settings) => {
+        document.documentElement.style.setProperty('--primary-color', settings.primaryColor || '#1d4ed8');
+        document.documentElement.style.setProperty('--accent-color', settings.accentColor || '#f97316');
+        const clubNameDisplay = document.getElementById('clubNameDisplay');
+        const clubSubtitleDisplay = document.getElementById('clubSubtitleDisplay');
+        const clubContactDisplay = document.getElementById('clubContactDisplay');
+        if (clubNameDisplay) {
+          clubNameDisplay.textContent = settings.clubName || 'Zantra Rowing Club';
+        }
+        if (clubSubtitleDisplay) {
+          clubSubtitleDisplay.textContent = 'Dues & Membership Control Center';
+        }
+        if (clubContactDisplay) {
+          const contactParts = [settings.contactEmail, settings.contactPhone].filter(Boolean);
+          clubContactDisplay.textContent = contactParts.join(' • ');
+        }
+        const logoPreview = document.getElementById('logoPreview');
+        const logoRemove = document.getElementById('logoRemove');
+        if (settings.logoBase64) {
+          logoPreview.src = settings.logoBase64;
+          logoPreview.classList.remove('hidden');
+          logoRemove.classList.remove('hidden');
+        } else {
+          logoPreview.src = '';
+          logoPreview.classList.add('hidden');
+          logoRemove.classList.add('hidden');
+        }
+      };
+
+      const fillSettingsForm = () => {
+        const settings = ZantraCore.getSettings();
+        document.getElementById('clubName').value = settings.clubName || '';
+        document.getElementById('clubAddress').value = settings.clubAddress || '';
+        document.getElementById('clubEmail').value = settings.contactEmail || '';
+        document.getElementById('clubPhone').value = settings.contactPhone || '';
+        document.getElementById('primaryColor').value = settings.primaryColor || '#1d4ed8';
+        document.getElementById('accentColor').value = settings.accentColor || '#f97316';
+        document.getElementById('invoiceMessage').value = settings.invoiceMessage || '';
+        applyBranding(settings);
+      };
+
+      const parseCsv = async (file) => {
+        const text = await file.text();
+        const rows = text.split(/\r?\n/).filter((row) => row.trim().length > 0);
+        if (rows.length < 2) {
+          throw new Error('CSV must include a header row and at least one data row.');
+        }
+        const parseRow = (row) => {
+          const pattern = /([^",\s]+)|"((?:[^"]|"")*)"/g;
+          const cells = [];
+          let match;
+          while ((match = pattern.exec(row)) !== null) {
+            const value = match[2] !== undefined ? match[2].replace(/""/g, '"') : match[1];
+            cells.push(value ?? '');
+          }
+          return cells;
+        };
+        const headers = parseRow(rows[0]).map((header) => header.trim());
+        const records = rows.slice(1).map((row) => {
+          const values = parseRow(row);
+          return headers.reduce((acc, header, index) => {
+            acc[header] = values[index] || '';
+            return acc;
+          }, {});
+        });
+        return records;
+      };
+
+      const generateInvoice = (dueId) => {
+        try {
+          const { jsPDF } = window.jspdf;
+          if (!jsPDF) {
+            throw new Error('jsPDF is not available.');
+          }
+          const invoiceData = ZantraCore.generateInvoiceData(dueId);
+          const doc = new jsPDF();
+          const settings = invoiceData.settings;
+          const margin = 15;
+          doc.setFillColor(settings.primaryColor || '#1d4ed8');
+          doc.rect(0, 0, doc.internal.pageSize.getWidth(), 28, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(16);
+          doc.setTextColor('#ffffff');
+          doc.text(settings.clubName || 'Zantra Rowing Club', margin, 18);
+          doc.setFontSize(10);
+          doc.setTextColor('#ffffff');
+          const contactLine = [settings.contactEmail, settings.contactPhone].filter(Boolean).join(' • ');
+          if (contactLine) {
+            doc.text(contactLine, margin, 24);
+          }
+          if (settings.logoBase64) {
+            try {
+              doc.addImage(settings.logoBase64, 'PNG', doc.internal.pageSize.getWidth() - 55, 6, 40, 16);
+            } catch (logoError) {
+              console.warn('Logo could not be added to invoice:', logoError);
+            }
+          }
+          doc.setTextColor('#111827');
+          doc.setFontSize(12);
+          doc.text('Invoice', margin, 40);
+          doc.setFontSize(10);
+          doc.text(`Issued: ${new Date().toLocaleDateString()}`, margin, 46);
+          doc.text(`Due Date: ${invoiceData.due.dueDate ? new Date(invoiceData.due.dueDate).toLocaleDateString() : 'N/A'}`, margin, 52);
+          doc.text(`Invoice ID: ${invoiceData.due.id}`, margin, 58);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Bill To:', margin, 70);
+          doc.setFont('helvetica', 'normal');
+          doc.text(invoiceData.member.name, margin, 76);
+          if (invoiceData.member.email) {
+            doc.text(invoiceData.member.email, margin, 82);
+          }
+          if (invoiceData.member.phone) {
+            doc.text(invoiceData.member.phone, margin, 88);
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.text('Description', margin, 104);
+          doc.text('Amount', 160, 104);
+          doc.setFont('helvetica', 'normal');
+          doc.text(invoiceData.due.description || 'Membership Due', margin, 112);
+          doc.text(`$${Number(invoiceData.due.amount).toFixed(2)}`, 160, 112);
+          doc.line(margin, 118, 195, 118);
+          doc.text('Subtotal', 140, 126);
+          doc.text(`$${Number(invoiceData.due.amount).toFixed(2)}`, 180, 126, { align: 'right' });
+          doc.text('Payments', 140, 132);
+          doc.text(`$${Number(invoiceData.paidAmount).toFixed(2)}`, 180, 132, { align: 'right' });
+          doc.setFont('helvetica', 'bold');
+          doc.text('Balance Due', 140, 138);
+          const balance = Number(invoiceData.due.balance ?? (invoiceData.due.amount - invoiceData.paidAmount));
+          doc.text(`$${balance.toFixed(2)}`, 180, 138, { align: 'right' });
+          doc.setFont('helvetica', 'normal');
+          const message = settings.invoiceMessage || 'Thank you for supporting our club!';
+          doc.text(message, margin, 160, { maxWidth: 180 });
+          doc.save(`invoice-${invoiceData.due.id}.pdf`);
+        } catch (error) {
+          console.error('Invoice generation failed:', error);
+          Toast.show(error.message || 'Unable to generate invoice.', 'error');
+        }
+      };
+      const handleBackupDownload = () => {
+        try {
+          const backup = ZantraCore.getBackup();
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `zantra-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          Toast.show('Backup downloaded.');
+        } catch (error) {
+          Toast.show(error.message || 'Unable to create backup.', 'error');
+        }
+      };
+
+      const handleBackupRestore = async (file) => {
+        if (!file) {
+          Toast.show('Select a backup file to restore.', 'error');
+          return;
+        }
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          ZantraCore.restoreBackup(parsed);
+          Toast.show('Backup restored.');
+          renderMembers();
+          renderDues();
+          renderReports();
+          fillSettingsForm();
+        } catch (error) {
+          console.error(error);
+          Toast.show(error.message || 'Unable to restore backup.', 'error');
+        }
+      };
+
+      const handleLogoUpload = (file) => {
+        if (!file) {
+          Toast.show('Select an image to upload.', 'error');
+          return;
+        }
+        if (!file.type.startsWith('image/')) {
+          Toast.show('Logo must be an image file.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          ZantraCore.updateSettings({ logoBase64: reader.result });
+          applyBranding(ZantraCore.getSettings());
+          Toast.show('Logo updated.');
+        };
+        reader.onerror = () => {
+          Toast.show('Unable to read logo file.', 'error');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const bindEvents = () => {
+        document.getElementById('memberForm').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const id = document.getElementById('memberId').value;
+          const name = document.getElementById('memberName').value;
+          const email = document.getElementById('memberEmail').value;
+          const phone = document.getElementById('memberPhone').value;
+          const status = document.getElementById('memberStatus').value;
+          try {
+            ZantraCore.addOrUpdateMember({ id, name, email, phone, status });
+            Toast.show(id ? 'Member updated.' : 'Member added.');
+            document.getElementById('memberForm').reset();
+            document.getElementById('memberId').value = '';
+            renderMembers();
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+
+        document.getElementById('memberFormReset').addEventListener('click', () => {
+          document.getElementById('memberForm').reset();
+          document.getElementById('memberId').value = '';
+        });
+
+        document.getElementById('memberTableBody').addEventListener('click', (event) => {
+          const button = event.target.closest('button');
+          if (!button) return;
+          const id = button.dataset.id;
+          if (button.dataset.action === 'edit') {
+            const member = ZantraCore.getMembers().find((entry) => entry.id === id);
+            if (!member) return;
+            document.getElementById('memberId').value = member.id;
+            document.getElementById('memberName').value = member.name;
+            document.getElementById('memberEmail').value = member.email;
+            document.getElementById('memberPhone').value = member.phone;
+            document.getElementById('memberStatus').value = member.status;
+            Toast.show('Member loaded. Update and save.');
+          }
+          if (button.dataset.action === 'delete') {
+            if (confirm('Delete this member and associated dues?')) {
+              ZantraCore.deleteMember(id);
+              Toast.show('Member removed.');
+              renderMembers();
+              renderDues();
+              renderReports();
+            }
+          }
+        });
+
+        document.getElementById('memberImportButton').addEventListener('click', async () => {
+          const fileInput = document.getElementById('memberImportInput');
+          const file = fileInput.files[0];
+          if (!file) {
+            Toast.show('Select a CSV file to import.', 'error');
+            return;
+          }
+          try {
+            const records = await parseCsv(file);
+            const count = ZantraCore.importMembers(records);
+            Toast.show(`Imported ${count} member${count === 1 ? '' : 's'}.`);
+            fileInput.value = '';
+            renderMembers();
+            renderReports();
+          } catch (error) {
+            console.error(error);
+            Toast.show(error.message || 'Unable to import members.', 'error');
+          }
+        });
+
+        document.getElementById('dueForm').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const memberId = document.getElementById('dueMember').value;
+          const amount = document.getElementById('dueAmount').value;
+          const dueDate = document.getElementById('dueDate').value;
+          const description = document.getElementById('dueDescription').value;
+          try {
+            ZantraCore.createDue({ memberId, amount, dueDate, description });
+            Toast.show('Due created.');
+            document.getElementById('dueForm').reset();
+            renderDues();
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+
+        document.getElementById('dueTableBody').addEventListener('click', (event) => {
+          const button = event.target.closest('button[data-action="invoice"]');
+          if (!button) return;
+          const dueId = button.dataset.id;
+          generateInvoice(dueId);
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const dueId = document.getElementById('paymentDue').value;
+          const amount = document.getElementById('paymentAmount').value;
+          const paymentDate = document.getElementById('paymentDate').value;
+          const method = document.getElementById('paymentMethod').value;
+          const reference = document.getElementById('paymentReference').value || '';
+          const notes = document.getElementById('paymentNotes').value || '';
+          try {
+            ZantraCore.recordPayment({ dueId, amount, paymentDate, method, reference, notes });
+            Toast.show('Payment recorded.');
+            document.getElementById('paymentForm').reset();
+            renderDues();
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+
+        document.getElementById('exportMembersCsv').addEventListener('click', () => ZantraCore.downloadCsv('members'));
+        document.getElementById('exportDuesCsv').addEventListener('click', () => ZantraCore.downloadCsv('dues'));
+        document.getElementById('exportPaymentsCsv').addEventListener('click', () => ZantraCore.downloadCsv('payments'));
+        Array.from(document.querySelectorAll('.exportCsv')).forEach((button) => {
+          button.addEventListener('click', () => {
+            const type = button.dataset.export;
+            try {
+              ZantraCore.downloadCsv(type);
+            } catch (error) {
+              Toast.show(error.message, 'error');
+            }
+          });
+        });
+
+        document.getElementById('reportMemberImportBtn').addEventListener('click', async () => {
+          const fileInput = document.getElementById('reportMemberImport');
+          const file = fileInput.files[0];
+          if (!file) {
+            Toast.show('Select a members CSV file to import.', 'error');
+            return;
+          }
+          try {
+            const records = await parseCsv(file);
+            const count = ZantraCore.importMembers(records);
+            Toast.show(`Imported ${count} member${count === 1 ? '' : 's'}.`);
+            fileInput.value = '';
+            renderMembers();
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+
+        document.getElementById('reportDueImportBtn').addEventListener('click', async () => {
+          const fileInput = document.getElementById('reportDueImport');
+          const file = fileInput.files[0];
+          if (!file) {
+            Toast.show('Select a dues CSV file to import.', 'error');
+            return;
+          }
+          try {
+            const records = await parseCsv(file);
+            const count = ZantraCore.importDues(records);
+            Toast.show(`Imported ${count} due${count === 1 ? '' : 's'}.`);
+            fileInput.value = '';
+            renderDues();
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+
+        document.getElementById('backupDownload').addEventListener('click', handleBackupDownload);
+        document.getElementById('backupUpload').addEventListener('change', (event) => {
+          const file = event.target.files[0];
+          handleBackupRestore(file);
+          event.target.value = '';
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const clubName = document.getElementById('clubName').value;
+          const clubAddress = document.getElementById('clubAddress').value;
+          const contactEmail = document.getElementById('clubEmail').value;
+          const contactPhone = document.getElementById('clubPhone').value;
+          const primaryColor = document.getElementById('primaryColor').value;
+          const accentColor = document.getElementById('accentColor').value;
+          const invoiceMessage = document.getElementById('invoiceMessage').value;
+          try {
+            const updated = ZantraCore.updateSettings({
+              clubName,
+              clubAddress,
+              contactEmail,
+              contactPhone,
+              primaryColor,
+              accentColor,
+              invoiceMessage
+            });
+            applyBranding(updated);
+            Toast.show('Settings saved.');
+            renderReports();
+          } catch (error) {
+            Toast.show(error.message || 'Unable to save settings.', 'error');
+          }
+        });
+
+        document.getElementById('logoUpload').addEventListener('change', (event) => {
+          const file = event.target.files[0];
+          handleLogoUpload(file);
+          event.target.value = '';
+        });
+
+        document.getElementById('logoRemove').addEventListener('click', () => {
+          ZantraCore.updateSettings({ logoBase64: '' });
+          applyBranding(ZantraCore.getSettings());
+          Toast.show('Logo removed.');
+        });
+      };
+
+      const init = () => {
+        initTabs();
+        bindEvents();
+        renderMembers();
+        renderDues();
+        renderReports();
+        fillSettingsForm();
+      };
+
+      return {
+        init,
+        renderMembers,
+        renderDues,
+        renderReports,
+        applyBranding
+      };
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ZantraCore.init();
+      ZantraUI.init();
+      ZantraUI.applyBranding(ZantraCore.getSettings());
+    });
+  </script>
+</body>
+</html>
